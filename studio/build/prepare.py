@@ -104,6 +104,8 @@ edit(U + 'panels/about.rs', '        AboutLink::new("getartcraft.com", links::WE
      '        AboutLink::new(tl!("Source code on GitHub").to_owned(), links::GITHUB).icon(code()),\n', '', '«О программе»: без внешних ссылок') if '"getartcraft.com"' in (ROOT / (U + 'panels/about.rs')).read_text(encoding='utf-8') else None
 edit(U + 'panels/about.rs', '    let globe = || IconId::new("globe");\n', '', '«О программе»: без лишнего значка') if 'let globe' in (ROOT / (U + 'panels/about.rs')).read_text(encoding='utf-8') else None
 
+edit(U + 'header.rs', '                            Mode::Edit => tl!("Edit"),\n', '                            Mode::Edit => "Монтаж",\n', 'вкладка «Монтаж»')
+
 # 3. Значок и название программы (id, папки настроек и ключи не трогаем).
 for _f, _n in (('framework.rs', 1), ('lib.rs', 1)):
     edit(U + _f, '../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.filmcraft.png', '../../../studio/web/apple-touch-icon.png', f'значок программы: {_f}', _n)
@@ -149,7 +151,7 @@ if '# AI Видео' not in text:
     extra = []
     for f in (ROOT / 'studio/i18n/ru-extra.tsv', shared / 'filmcraft.tsv', shared / 'common.tsv'):
         for c, s, t in rows(f.read_text(encoding='utf-8')):
-            if t and not c.startswith('@') and (c, s) not in have:
+            if t and c != '@id' and (c, s) not in have:
                 have[(c, s)] = t
                 extra.append((c, s, t))
     out, changed = [], 0
