@@ -122,6 +122,11 @@ edit(U + 'app/files.rs', '        let suggested = request.file_name.unwrap_or_de
      '            return Ok(Value::Null);\n'
      '        }\n', 'имя нового проекта спрашивает страница')
 
+# 4a. Экспорт H.264 в браузере: без потоков (иначе кодировщик не запускается: «cannot build the 1-thread pool»).
+edit('Cargo.toml', '"prores", "dnx", "threads"] }', '"prores", "dnx"] }', 'экспорт видео в браузере')
+# 4b. Демопроект — без чужого названия.
+edit('crates/engine/src/demo.rs', 'Project::new("FilmCraft – Demo Project")', 'Project::new("Демопроект")', 'название демопроекта', 2)
+
 # 5. Переводы: общий каталог, наши строки, название программы.
 cat = ROOT / U / 'i18n/ru.tsv'
 i18n = os.environ.get('CRAFT_I18N_DIR', '')
