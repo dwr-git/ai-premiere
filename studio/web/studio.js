@@ -59,6 +59,7 @@
   const nativeOpen = window.open.bind(window);
   window.open = function (url, ...rest) {
     const u = String(url || '');
+    if (u.startsWith('https://studio.invalid/home')) { location.href = (window.STUDIO_CONFIG && window.STUDIO_CONFIG.homeUrl) || '../'; return null; }
     if (/studio\.invalid\/bug|storytold\/[\w-]+\/issues/i.test(u)) { fbOpen('bug'); return null; }
     if (/^(https?:)?\/\//i.test(u) && !u.startsWith(location.origin)) {
       try { toast('Ссылки на внешние сайты в этой установке отключены.'); } catch { /* панель ещё не готова */ }
@@ -394,6 +395,17 @@
   // Клавиши, набранные в панели, не должны доходить до редактора (иначе «B» выберет кисть).
   for (const type of ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut']) {
     root.addEventListener(type, (e) => e.stopPropagation());
+  }
+  // Окно с именем закрылось: клавиатура снова у редактора.
+  function backToEditor() {
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (a && a !== document.body && !root.contains(a)) return;
+      const c = [...document.querySelectorAll('canvas')].filter((x) => !root.contains(x)).sort((x, y) => y.clientWidth * y.clientHeight - x.clientWidth * x.clientHeight)[0];
+      if (!c) return;
+      if (c.tabIndex < 0 && !c.hasAttribute('tabindex')) c.tabIndex = 0;
+      c.focus({ preventScroll: true });
+    }, 0);
   }
   // Щелчок по редактору возвращает ему клавиатуру: иначе Delete, Ctrl+Z и горячие клавиши попадали в поле помощника.
   document.addEventListener('pointerdown', (e) => {
@@ -1168,7 +1180,7 @@
       field.value = value || '';
       box.hidden = false;
       setTimeout(() => { field.focus(); const dot = field.value.lastIndexOf('.'); field.setSelectionRange(0, dot > 0 ? dot : field.value.length); }, 30);
-      const done = (v) => { box.hidden = true; form.onsubmit = null; $('askCancel').onclick = null; box.onkeydown = null; resolve(v); };
+      const done = (v) => { box.hidden = true; backToEditor(); form.onsubmit = null; $('askCancel').onclick = null; box.onkeydown = null; resolve(v); };
       const form = box.querySelector('form');
       form.onsubmit = (e) => { e.preventDefault(); done(field.value.trim() || null); };
       $('askCancel').onclick = () => done(null);
@@ -2066,7 +2078,7 @@
   async function setTheme(themeId) {
     applyPanelTheme(themeId);
     store.set('theme', themeId);
-    if (PC.ready()) await PC.call('ui.set', { theme: themeId }).catch(() => {});
+    if (PC.ready()) await PC.call('ui.set', { theme: themeId === 'light' ? 'light' : 'medium' }).catch(() => {});
   }
   // Тема, которая сейчас в редакторе, как бы её ни выбрали (Просмотр › Оформление, настройки, панель).
   async function watchTheme() {
@@ -2075,8 +2087,7 @@
         try {
           const a = await PC.exec('prefs.get', { key: 'appearance' });
           const mode = a && (a.appearanceMode || (a.appearance && a.appearance.appearanceMode));
-          const dark = a && (a.darkTheme || (a.appearance && a.appearance.darkTheme));
-          if (mode) applyPanelTheme(mode === 'light' ? 'light' : dark === 'brand' ? 'brand' : 'dark');
+          if (mode) applyPanelTheme(mode === 'light' ? 'light' : store.get('theme', 'brand') === 'dark' ? 'dark' : 'brand');
           // Заголовок вкладки браузера — имя проекта (окно браузера редактор сам не переименует).
           const d = await project().catch(() => null);
           document.title = d && d.name ? `${d.name}${d.dirty ? ' •' : ''} — AI Видео` : 'AI Видео';
