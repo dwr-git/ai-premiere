@@ -27,6 +27,8 @@ if [[ "${1:-}" != "--skip-build" ]]; then
   command -v wasm-bindgen >/dev/null && wasm-bindgen --version | grep -qF "$WASM_BINDGEN_VERSION" ||
     { echo "error: wasm-bindgen CLI $WASM_BINDGEN_VERSION is needed (cargo install wasm-bindgen-cli --version $WASM_BINDGEN_VERSION --locked)" >&2; exit 1; }
   command -v trunk >/dev/null || { echo "error: trunk not found (cargo install trunk --locked)" >&2; exit 1; }
+  # Точечные правки исходного проекта: русский интерфейс, наши знак и название, ссылки, переводы.
+  python3 "$ROOT/studio/build/prepare.py"
   (cd "$ROOT" && cargo build --target wasm32-unknown-unknown -p filmcraft-web --release)
   rm -rf "$APPBUILD"
   mkdir -p "$APPBUILD"
@@ -94,11 +96,12 @@ cp "$ROOT/studio/web/.htaccess" "$APP/studio/"
 cp "$ROOT/studio/web/favicon.png" "$ROOT/studio/web/apple-touch-icon.png" "$APP/"
 python3 "$ROOT/studio/build/make_labels.py" "$APP/studio/ru-labels.json"
 
-# Open fonts for titles and captions (Liberation Sans/Serif/Mono, Carlito, Caladea; all with
-# Cyrillic), loaded by the panel through window.aipremiere.addFont. AI_PREMIERE_FONTS_DIR is a folder
-# of .ttf files and their licence texts (CI installs them from Ubuntu packages); never committed.
+# Metric-compatible open fonts (Liberation for Times New Roman, Arial and Courier New, Carlito for
+# Calibri): the page installs them into the editor at start-up, so publications
+# set in those fonts break lines and pages as they were laid out. AI_PREMIERE_FONTS_DIR is a folder of
+# .ttf files and their licences (CI fills it, see .github/workflows/studio.yml).
 mkdir -p "$APP/fonts"
-if [[ -n "${AI_PREMIERE_FONTS_DIR:-}" && -d "$AI_PREMIERE_FONTS_DIR" ]]; then
+if [ -n "${AI_PREMIERE_FONTS_DIR:-}" ] && [ -d "$AI_PREMIERE_FONTS_DIR" ]; then
   cp "$AI_PREMIERE_FONTS_DIR"/*.ttf "$APP/fonts/"
   cp "$AI_PREMIERE_FONTS_DIR"/*.txt "$APP/fonts/" 2>/dev/null || true
 fi

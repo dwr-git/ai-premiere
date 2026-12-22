@@ -133,8 +133,10 @@ fn add_font(_name: String, data: JsValue) -> Result<JsValue, JsValue> {
         return Err(error("the font file is too large"));
     }
     let faces = filmcraft_text::fonts::add_font_data(array.to_vec());
+    let mut families: Vec<String> = faces.iter().map(|id| filmcraft_text::fonts::face(*id).info.family.clone()).collect();
+    families.dedup();
     crate::repaint();
-    Ok(to_js(&json!({ "faces": faces.len() })))
+    Ok(to_js(&json!({ "faces": faces.len(), "families": families })))
 }
 
 /// Tell the page something happened (`aipremiere:<what>` on `window`, with `detail`).
