@@ -2075,7 +2075,10 @@
       if (!document.hidden && PC.ready()) {
         try {
           const a = await PC.exec('prefs.get', { key: 'appearance' });
-          const mode = a && (a.appearanceMode || (a.appearance && a.appearance.appearanceMode));
+          // Показанную тему редактор держит в lastSuite; appearanceMode — запись прошлых версий, она не меняется.
+          const ap = a && (a.appearance || a);
+          const shown = ap && ap.lastSuite && ap.lastSuite.suite && ap.lastSuite.suite.mode;
+          const mode = ap && (shown || ap.appearanceMode);
           if (mode) applyPanelTheme(mode === 'light' ? 'light' : store.get('theme', 'brand') === 'dark' ? 'dark' : 'brand');
           // Заголовок вкладки браузера — имя проекта (окно браузера редактор сам не переименует).
           const d = await project().catch(() => null);

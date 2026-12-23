@@ -173,6 +173,49 @@ if '# AI Видео' not in text:
 else:
     done.append('= переводы')
 
+# === Фирменная тема внутри редактора ===
+
+# Фирменная тема внутри редактора (studio/bridge/dwr_theme.rs, один на все наши программы): тёмная тема получает
+# тёмно-синие поверхности и фиолетовый акцент панели помощника, пока на странице выбрана «Фирменная».
+U = 'crates/ui-egui/src/'
+shutil.copyfile(ROOT / 'studio/bridge/dwr_theme.rs', ROOT / U / 'dwr_theme.rs')
+edit(U + 'lib.rs', 'pub mod appearance;\n', 'pub mod appearance;\npub mod dwr_theme;\n', 'фирменная тема: модуль')
+PAGE_BRAND = 'eframe::web_sys::window().and_then(|w| w.document()).and_then(|d| d.document_element()).is_some_and(|e| e.class_name().split_whitespace().any(|c| c == "studio-brand"))'
+
+
+def brand_tokens(path, keep=(), **kinds):
+    """Метод Tokens::brand(): каждое поле-цвет перекрашивается само (auto), кроме перечисленных."""
+    s = (ROOT / path).read_text(encoding='utf-8')
+    body = s.split('pub struct Tokens {', 1)[1].split('\n}', 1)[0]
+    fields = [l.split(':')[0].replace('pub', '').strip() for l in body.splitlines() if l.strip().startswith('pub ') and l.strip().endswith(': Color32,')]
+    how = {f: k for k, fs in kinds.items() for f in fs}
+    lost = [f for f in list(how) + list(keep) if f not in fields]
+    if lost or len(fields) < 15:
+        stop(path, 'фирменная тема: цвета', f'нет полей: {lost}, всего {len(fields)}')
+    fixed = {'solid': 'crate::dwr_theme::VIOLET', 'hover': 'crate::dwr_theme::VIOLET_HOVER', 'white': 'Color32::WHITE'}
+    rows = ''.join(f'            {f}: ' + (fixed.get(how.get(f)) or f'crate::dwr_theme::{how.get(f, "auto")}(self.{f})') + ',\n' for f in fields if f not in keep)
+    (ROOT / path).write_text(s + f"""
+impl Tokens {{
+    /// Эти же цвета в фирменной теме (crate::dwr_theme).
+    pub(crate) fn brand(self) -> Self {{
+        Tokens {{
+{rows}            ..self
+        }}
+    }}
+}}
+""", encoding='utf-8')
+    done.append(f'+ фирменная тема: {len(fields)} цветов')
+
+
+edit(U + 'appearance.rs', '    let mut env = RootEnv::new().mode(chosen.mode).contrast(chosen.contrast).density(chosen.size).theme(theme).set(chosen.set).accent(accent(highlight));\n', """    // Фирменная тема (crate::dwr_theme): своя палитра вместо выбранной, акцент из неё же.
+    let brand = if crate::dwr_theme::on() { crate::dwr_theme::theme(theme.as_str()) } else { None };
+    let mut env = RootEnv::new().mode(chosen.mode).contrast(chosen.contrast).density(chosen.size).theme(theme).set(chosen.set).accent(accent(highlight));
+    if let Some(def) = brand {
+        env = env.library_theme(def).accent(None);
+    }
+""", 'фирменная тема: корень')
+edit('apps/filmcraft-web/src/lib.rs', '        self.app.raw_input_hook(ctx, raw_input);\n', '        if filmcraft_ui_egui::dwr_theme::set(' + PAGE_BRAND + ') {\n            ctx.request_repaint();\n        }\n        self.app.raw_input_hook(ctx, raw_input);\n', 'фирменная тема: со страницы')
+
 print('prepare.py:', NAME)
 for d in done:
     print('  ', d)
