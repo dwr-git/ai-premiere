@@ -214,6 +214,11 @@ edit(U + 'appearance.rs', '    let mut env = RootEnv::new().mode(chosen.mode).co
         env = env.library_theme(def).accent(None);
     }
 """, 'фирменная тема: корень')
+edit(U + 'framework.rs', '        if let Some(theme) = app.theme.theme(root.theme_id()) {\n', """        let brand = if crate::dwr_theme::on() { crate::dwr_theme::theme(root.theme_id().as_str()) } else { None };
+        if let Some(def) = brand {
+            root = root.library_theme(def).accent(None);
+        } else if let Some(theme) = app.theme.theme(root.theme_id()) {
+""", 'фирменная тема: корень окна')
 edit('apps/filmcraft-web/src/lib.rs', '        self.app.raw_input_hook(ctx, raw_input);\n', '        if filmcraft_ui_egui::dwr_theme::set(' + PAGE_BRAND + ') {\n            ctx.request_repaint();\n        }\n        self.app.raw_input_hook(ctx, raw_input);\n', 'фирменная тема: со страницы')
 
 print('prepare.py:', NAME)
